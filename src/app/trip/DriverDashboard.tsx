@@ -10,10 +10,12 @@ import { JourneyStepper } from "@/components/JourneyStepper";
 import { StatusBadge } from "@/components/StatusBadge";
 import { TerminalDoors } from "@/components/TerminalDoors";
 import { type Flight, bestArrivalTime } from "@/lib/flight/types";
-import { useFlight, useNow, useSharedMilestone } from "@/lib/hooks";
-import { currentMilestone, driverInstruction, flightBadge } from "@/lib/instructions";
+import { useDrive, useFlight, useNow, useSharedMilestone } from "@/lib/hooks";
+import { type LeaveInfo, currentMilestone, driverInstruction, flightBadge } from "@/lib/instructions";
+import { leaveAt, leavePhase } from "@/lib/leaveTime";
 import { MILESTONE_LABELS, type Trip, formatClock, pickupTime, tripToQuery, walkOutMinutes } from "@/lib/trip";
 import { FlightMessage } from "./FlightMessage";
+import { LeaveCard } from "./LeaveCard";
 import styles from "./trip.module.css";
 
 /** Figma "Driver dashboard". */
@@ -100,16 +102,63 @@ export function DriverDashboard({ trip }: { trip: Trip }) {
   );
 }
 
-/** The instruction banner, countdown, flight card and journey, once the flight has loaded. */
+/** Reykjavík city centre, for demos and for drivers who don't want to share their location. */
+const REYKJAVIK = { lat: 64.1466, lon: -21.9426 };
+
+/** Turns a browser geolocation error into something the driver can act on. */
+function locationErrorMessage(error: GeolocationPositionError): string {
+  if (error.code === error.PERMISSION_DENIED) {
+    return "Location is blocked for this site. Allow it in your browser settings, or start from Reykjavík instead.";
+  }
+  if (error.code === error.TIMEOUT) return "Finding your location took too long. Try again, or start from Reykjavík.";
+  return "We couldn't find your location. Try again, or start from Reykjavík.";
+}
+
+/** The instruction banner, leave time, countdown, flight card and journey, once the flight has loaded. */
 function FlightPanels({ trip, flight, source }: { trip: Trip; flight: Flight; source: "live" | "mock" }) {
   const now = useNow();
   const [tapped] = useSharedMilestone(trip.flight);
 
+  // Where the driver starts from. Kept in memory only, never in the URL (that is the passenger's link).
+  const [start, setStart] = useState<{ lat: number; lon: number } | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState("");
+  const drive = useDrive(start);
+
+  function locateMe() {
+    if (!("geolocation" in navigator)) {
+      setLocationError("This browser can't share your location. Start from Reykjavík instead.");
+      return;
+    }
+    setLocating(true);
+    setLocationError("");
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLocating(false);
+        setStart({ lat: position.coords.latitude, lon: position.coords.longitude });
+      },
+      (error) => {
+        setLocating(false);
+        setLocationError(locationErrorMessage(error));
+      },
+      { timeout: 10_000, maximumAge: 5 * 60_000 },
+    );
+  }
+
   const arrival = new Date(bestArrivalTime(flight));
   const pickup = pickupTime(arrival.toISOString(), trip);
   const milestone = currentMilestone(flight, tapped);
-  const instruction = driverInstruction(flight, milestone, arrival, trip.door);
   const secondsLeft = now === null ? null : Math.max(0, (pickup.getTime() - now) / 1000);
+
+  // Leave time: pickup minus the drive (with weather) minus parking. Recalculated whenever
+  // the flight (delays) or the drive (traffic) refreshes.
+  let leave: LeaveInfo | undefined;
+  if (drive.kind === "ok" && now !== null) {
+    const driveMinutes = drive.data.adjustedDurationMinutes;
+    const at = leaveAt(pickup, driveMinutes);
+    leave = { at, phase: leavePhase(now, at), driveMinutes };
+  }
+  const instruction = driverInstruction(flight, milestone, arrival, trip.door, leave);
 
   // The ring shows how much of the wait is left since the page was opened.
   const [totalSeconds, setTotalSeconds] = useState<number | null>(null);
@@ -120,6 +169,20 @@ function FlightPanels({ trip, flight, source }: { trip: Trip; flight: Flight; so
   return (
     <>
       <Banner tone={instruction.tone}>{instruction.text}</Banner>
+
+      <LeaveCard
+        drive={drive}
+        leave={leave ?? null}
+        now={now}
+        locating={locating}
+        locationError={locationError}
+        onUseMyLocation={locateMe}
+        onUseDemoLocation={() => {
+          setLocationError("");
+          setStart(REYKJAVIK);
+        }}
+        onChangeLocation={() => setStart(null)}
+      />
 
       <div className={styles.split}>
         <Card

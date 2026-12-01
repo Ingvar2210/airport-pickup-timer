@@ -54,6 +54,29 @@ describe("driverInstruction", () => {
     expect(driverInstruction(flight(), "curb", ARRIVAL, "4").text).toContain("Door 4");
   });
 
+  it("tells a driver at home when to leave", () => {
+    const at = new Date("2026-12-04T13:08:00Z");
+    const leave = (phase: "wait" | "soon" | "now" | "late") => ({ at, phase, driveMinutes: 47 });
+    expect(driverInstruction(flight(), "in-air", ARRIVAL, "", leave("wait")).text).toBe(
+      "Relax · Leave home at 13:08",
+    );
+    expect(driverInstruction(flight(), "in-air", ARRIVAL, "", leave("soon")).text).toContain("Get ready");
+    expect(driverInstruction(flight(), "in-air", ARRIVAL, "", leave("now"))).toEqual({
+      tone: "success",
+      text: "Leave now · 47 min drive to KEF",
+    });
+    expect(driverInstruction(flight({ delay: 45 }), "in-air", ARRIVAL, "", leave("wait")).text).toBe(
+      "Delayed 45 min · Leave home at 13:08 instead",
+    );
+    // After landing, only "leave now" overrides "hold at the waiting lot".
+    expect(driverInstruction(flight({ status: "landed" }), "landed", ARRIVAL, "", leave("wait")).text).toContain(
+      "waiting lot",
+    );
+    expect(driverInstruction(flight({ status: "landed" }), "landed", ARRIVAL, "", leave("late")).tone).toBe(
+      "danger",
+    );
+  });
+
   it("warns about delays and cancellations", () => {
     expect(driverInstruction(flight({ delay: 45 }), "in-air", ARRIVAL, "").tone).toBe("danger");
     expect(driverInstruction(flight({ status: "cancelled" }), "in-air", ARRIVAL, "").tone).toBe("danger");

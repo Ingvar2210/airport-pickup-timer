@@ -71,6 +71,9 @@ textarea {
   z-index: 10;
   top: var(--space-2);
   left: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
   padding: var(--space-2) var(--space-4);
   background: var(--color-accent);
   color: var(--color-on-accent);

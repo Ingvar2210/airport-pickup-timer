@@ -67,6 +67,30 @@
   color: var(--color-text);
 }
 
+.error {
+  color: var(--color-danger);
+}
+
+/* Leave home card */
+.leaveHeadline {
+  font-family: var(--font-display);
+  font-size: var(--text-h1);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.leave_soon {
+  color: var(--color-accent);
+}
+
+.leave_now {
+  color: var(--color-success);
+}
+
+.leave_late {
+  color: var(--color-danger);
+}
+
 .flightNumber {
   font-family: var(--font-mono);
   font-size: var(--text-h1);
