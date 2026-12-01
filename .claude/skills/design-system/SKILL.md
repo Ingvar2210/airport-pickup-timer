@@ -33,8 +33,16 @@ Fill in this table as components are built. Each row must match Figma exactly.
 | Button | Variant = Primary / Secondary / Ghost | `variant: "primary" \| "secondary" \| "ghost"` |
 | Button | Label (text) | `children` |
 | Button | Icon (instance swap) | `icon?: React.ReactNode` |
-| StatusChip | State = Landed / Immigration / Baggage / Curb | `status: "landed" \| "immigration" \| "baggage" \| "curb"` |
-| Countdown | Size = Large / Small | `size: "large" \| "small"` |
+| Button | (link) | `href?: string`: renders a link styled as a button |
+| Status badge | State = In flight / Landed / Customs / Baggage / At curb | `StatusBadge status: "in-flight" \| "landed" \| "customs" \| "baggage" \| "curb"` (+ code-only `"scheduled" \| "delayed" \| "cancelled"`: add to Figma) |
+| Countdown | Size = Large (ring) / Small (bar) | `size: "large" \| "small"` |
+| Flight input | Label, State = Default / Focus / Error / Disabled | `TextField label`, `error?: string`, `disabled` |
+| Interactive controls | Options, Selected | `SegmentedControl options`, `value`, `onChange` (radio buttons) |
+| Terminal doors | Selected = Door 1–5 | `TerminalDoors value: "1"…"5" \| ""` |
+| Modular boarding pass | Driver name, Flight, Status, Vehicle, Color, Terminal, Door, License plate | `BoardingPass driver, flight, status?, vehicle, colour, terminal, door, plate` |
+| Passenger journey | Current step | `JourneyStepper current: Milestone` |
+| Surface card | Label | `Card label?, aside?` |
+| Instruction banner | Tone = Amber / Green / Coral | `Banner tone: "accent" \| "success" \| "danger"` |
 
 ## Layout
 
