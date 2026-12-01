@@ -5,6 +5,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import type { DriveResponse } from "@/lib/drive/types";
 import type { Flight, FlightErrorCode, FlightResponse } from "@/lib/flight/types";
 import { MILESTONES, type Milestone } from "@/lib/trip";
 
@@ -61,6 +62,50 @@ export function useFlight(number: string) {
   }, [load]);
 
   return { state, retry };
+}
+
+export type DriveState =
+  | { kind: "idle" }
+  | { kind: "loading" }
+  | { kind: "ok"; data: Extract<DriveResponse, { ok: true }> }
+  | { kind: "error"; message: string };
+
+/** Traffic changes, and our server caches drive times for 5 minutes. */
+const DRIVE_REFRESH_MS = 5 * 60 * 1000;
+
+/**
+ * Drive time from `from` to KEF, from our own /api/drive. Does nothing until
+ * there is a location. The location stays in this page's memory: it is never
+ * put in the URL, because the URL is the link the passenger gets.
+ */
+export function useDrive(from: { lat: number; lon: number } | null) {
+  const [state, setState] = useState<DriveState>({ kind: "idle" });
+  const lat = from?.lat;
+  const lon = from?.lon;
+
+  const load = useCallback(async () => {
+    if (lat === undefined || lon === undefined) return;
+    try {
+      const response = await fetch(`/api/drive?lat=${lat}&lon=${lon}`);
+      const body = (await response.json()) as DriveResponse;
+      setState(body.ok ? { kind: "ok", data: body } : { kind: "error", message: body.message });
+    } catch {
+      setState({ kind: "error", message: "Couldn't reach the server. Check your connection and try again." });
+    }
+  }, [lat, lon]);
+
+  useEffect(() => {
+    if (lat === undefined || lon === undefined) {
+      setState({ kind: "idle" });
+      return;
+    }
+    setState({ kind: "loading" });
+    load();
+    const timer = setInterval(load, DRIVE_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [lat, lon, load]);
+
+  return state;
 }
 
 /**

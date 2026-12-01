@@ -5,6 +5,7 @@
 
 import type { Flight } from "@/lib/flight/types";
 import type { BadgeStatus } from "@/components/StatusBadge";
+import type { LeavePhase } from "@/lib/leaveTime";
 import { formatClock, type Milestone } from "@/lib/trip";
 
 /** The passenger's milestone wins once they tap one; before that we go by the flight. */
@@ -24,11 +25,32 @@ export function flightBadge(flight: Flight): BadgeStatus {
 
 export type Instruction = { tone: "accent" | "success" | "danger"; text: string };
 
+/** When the driver should leave, once we know where they are. See leaveTime.ts. */
+export type LeaveInfo = { at: Date; phase: LeavePhase; driveMinutes: number };
+
+/** What to tell a driver who is still at home. */
+function leaveInstruction(leave: LeaveInfo, delay: number): Instruction {
+  const at = formatClock(leave.at);
+  switch (leave.phase) {
+    case "wait":
+      return delay >= 15
+        ? { tone: "danger", text: `Delayed ${delay} min · Leave home at ${at} instead` }
+        : { tone: "accent", text: `Relax · Leave home at ${at}` };
+    case "soon":
+      return { tone: "accent", text: `Get ready · Leave home at ${at}` };
+    case "now":
+      return { tone: "success", text: `Leave now · ${leave.driveMinutes} min drive to KEF` };
+    case "late":
+      return { tone: "danger", text: "Leave now · You're running late" };
+  }
+}
+
 export function driverInstruction(
   flight: Flight,
   milestone: Milestone,
   arrival: Date,
   door: string,
+  leave?: LeaveInfo,
 ): Instruction {
   if (flight.status === "cancelled" || flight.status === "diverted") {
     return { tone: "danger", text: `Flight ${flight.status} · Contact your passenger or the airline` };
@@ -36,10 +58,13 @@ export function driverInstruction(
   const delay = flight.arrival.delayMinutes ?? 0;
   switch (milestone) {
     case "in-air":
+      if (leave) return leaveInstruction(leave, delay);
       return delay >= 15
         ? { tone: "danger", text: `Delayed ${delay} min · Now landing at ${formatClock(arrival)}` }
         : { tone: "accent", text: `In the air · Landing at ${formatClock(arrival)}` };
     case "landed":
+      // Once landed, only nag if it is already time to leave.
+      if (leave && (leave.phase === "now" || leave.phase === "late")) return leaveInstruction(leave, delay);
       return { tone: "accent", text: "Landed · Hold at the waiting lot" };
     case "immigration":
       return { tone: "accent", text: "Hold at waiting lot · At passport control" };
