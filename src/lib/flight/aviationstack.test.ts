@@ -28,7 +28,7 @@ function raw(overrides: {
       actual: null,
     },
     airline: { name: "Icelandair" },
-    flight: { iata: "FI615" },
+    flight: { iata: "FI615", icao: "ICE615" },
   };
 }
 
@@ -37,6 +37,7 @@ describe("pickFlight", () => {
     const flight = pickFlight([raw({})], "FI615", NOW);
     expect(flight).toEqual({
       number: "FI615",
+      icaoNumber: "ICE615",
       airline: "Icelandair",
       status: "active",
       origin: { iata: "JFK", airport: "John F Kennedy International" },

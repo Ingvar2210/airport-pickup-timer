@@ -32,12 +32,14 @@ export function FlightMessage({
 
   const titles: Record<typeof state.error, string> = {
     not_found: `We couldn't find flight ${flight}`,
+    not_to_kef: `${flight} doesn't land at Keflavík`,
     invalid_number: "That isn't a flight number",
     rate_limited: "Too many flight lookups",
     upstream_error: "The flight service isn't answering",
     network: "You seem to be offline",
   };
-  const canRetry = state.error !== "not_found" && state.error !== "invalid_number";
+  // Trying again won't help when the number itself is wrong.
+  const canRetry = state.error === "rate_limited" || state.error === "upstream_error" || state.error === "network";
 
   return (
     <Card>

@@ -46,21 +46,28 @@ describe("GET /api/flight/[number] with live data", () => {
     vi.unstubAllGlobals();
   });
 
-  function kefArrival(number: string, from: string) {
+  function kefArrival(number: string, icao: string, from: string, airline = "Icelandair") {
     return {
       flight_date: "2026-12-01",
       flight_status: "active",
       departure: { airport: from, iata: from, scheduled: "2026-12-01T05:00:00+00:00" },
       arrival: { airport: "Keflavik", iata: "KEF", scheduled: "2026-12-01T13:00:00+00:00" },
-      airline: { name: "Icelandair" },
-      flight: { iata: number },
+      airline: { name: airline },
+      flight: { iata: number, icao },
     };
   }
 
-  /** Answers the "all KEF arrivals" call with FI615 and FI205, and single-flight calls with nothing. */
+  /** Answers the "all KEF arrivals" call with three flights, and single-flight calls with nothing. */
   function stubAviationstack() {
     const fetchMock = vi.fn(async (url: URL) => {
-      const data = url.searchParams.get("arr_iata") === "KEF" ? [kefArrival("FI615", "JFK"), kefArrival("FI205", "CPH")] : [];
+      const data =
+        url.searchParams.get("arr_iata") === "KEF"
+          ? [
+              kefArrival("FI615", "ICE615", "JFK"),
+              kefArrival("FI205", "ICE205", "CPH"),
+              kefArrival("U23315", "EZY3315", "EDI", "easyJet"),
+            ]
+          : [];
       return new Response(JSON.stringify({ data }));
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -79,6 +86,40 @@ describe("GET /api/flight/[number] with live data", () => {
     expect(again.body).toMatchObject({ ok: true });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0][0].searchParams.get("arr_iata")).toBe("KEF");
+  });
+
+  it("finds foreign airlines by either code: U2 3315 or EZY 3315", async () => {
+    const fetchMock = stubAviationstack();
+
+    const byIata = await call("U2 3315");
+    const byIcao = await call("ezy3315");
+
+    expect(byIata.body).toMatchObject({ ok: true, flight: { number: "U23315", airline: "easyJet" } });
+    expect(byIcao.body).toMatchObject({ ok: true, flight: { number: "U23315", icaoNumber: "EZY3315" } });
+    expect(fetchMock).toHaveBeenCalledTimes(1); // both from the one KEF list call
+  });
+
+  it("says so when the flight lands somewhere else, instead of showing its times", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: URL) => {
+        const outbound = { ...kefArrival("FI615", "ICE615", "KEF"), arrival: { airport: "John F Kennedy International", iata: "JFK", scheduled: "2026-12-01T19:00:00+00:00" } };
+        return new Response(JSON.stringify({ data: url.searchParams.get("arr_iata") ? [] : [outbound] }));
+      }),
+    );
+
+    const { status, body } = await call("FI615");
+    expect(status).toBe(404);
+    expect(body).toMatchObject({ ok: false, error: "not_to_kef" });
+    expect(body.message).toContain("John F Kennedy International");
+  });
+
+  it("searches a 3-letter number by its ICAO code when it isn't in the KEF list", async () => {
+    const fetchMock = stubAviationstack();
+
+    await call("WZZ2571");
+    expect(fetchMock.mock.calls[1][0].searchParams.get("flight_icao")).toBe("WZZ2571");
+    expect(fetchMock.mock.calls[1][0].searchParams.get("flight_iata")).toBeNull();
   });
 
   it("looks up a flight on its own only when it isn't in the KEF list, and caches 'not found'", async () => {

@@ -44,7 +44,10 @@ export async function getFlight(number: string): Promise<{
   }
 
   const arrivals = await arrivalsCache.getOrLoad("all", fetchKefArrivals);
-  const fromList = closestKefFlight(arrivals.value.filter((flight) => flight.number === number));
+  // Match either code: "U23315" or "EZY3315" find the same easyJet flight.
+  const fromList = closestKefFlight(
+    arrivals.value.filter((flight) => flight.number === number || flight.icaoNumber === number),
+  );
   if (fromList) {
     return { flight: fromList, source: "live", fetchedAt: new Date(arrivals.fetchedAt) };
   }

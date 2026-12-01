@@ -16,8 +16,10 @@ export type FlightStatus =
   | "unknown";
 
 export type Flight = {
-  /** IATA flight number, for example "FI615". */
+  /** IATA flight number, for example "U23315" (or the ICAO one if the airline has no IATA code). */
   number: string;
+  /** ICAO flight number, for example "EZY3315", when the API knows it. */
+  icaoNumber: string | null;
   airline: string | null;
   status: FlightStatus;
   origin: {
@@ -62,5 +64,6 @@ export type FlightResponse =
 export type FlightErrorCode =
   | "invalid_number"
   | "not_found"
+  | "not_to_kef"
   | "rate_limited"
   | "upstream_error";

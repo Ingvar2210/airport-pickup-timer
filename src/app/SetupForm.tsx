@@ -32,7 +32,7 @@ export function SetupForm({ initial }: { initial: Trip | null }) {
       // Show the error next to the field and move focus there (accessibility skill).
       setFlightError(
         flight.trim()
-          ? "That doesn't look like a flight number. Use the airline code and number, like FI 615."
+          ? "That doesn't look like a flight number. Use the airline code and number, like FI 615 or EZY 3315."
           : "Enter the flight number.",
       );
       flightRef.current?.focus();
@@ -69,7 +69,7 @@ export function SetupForm({ initial }: { initial: Trip | null }) {
           onChange={(event) => setFlight(event.target.value)}
           placeholder="FI 615"
           trailing="Arrival flight"
-          hint="Airline code and number. Try FI615, FI205 or FI451."
+          hint="As on the booking or the KEF arrivals board, for example FI 615 or EZY 3315."
           error={flightError}
           autoComplete="off"
           autoCapitalize="characters"

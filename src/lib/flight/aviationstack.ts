@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { isIcaoFlightNumber } from "./flightNumber";
 import type { Flight, FlightErrorCode, FlightStatus } from "./types";
 
 /**
@@ -41,7 +42,7 @@ const flightSchema = z.object({
   departure: airportSchema,
   arrival: airportSchema,
   airline: z.object({ name: z.string().nullable() }).nullable(),
-  flight: z.object({ iata: z.string().nullable() }),
+  flight: z.object({ iata: z.string().nullable(), icao: z.string().nullable().optional() }),
 });
 
 const responseSchema = z.union([
@@ -73,7 +74,8 @@ export function toFlight(raw: AviationstackFlight, number: string): Flight | nul
   if (!raw.arrival.scheduled) return null;
 
   return {
-    number: raw.flight.iata ?? number,
+    number: raw.flight.iata ?? raw.flight.icao ?? number,
+    icaoNumber: raw.flight.icao ?? null,
     airline: raw.airline?.name ?? null,
     status: toStatus(raw.flight_status),
     origin: {
@@ -123,9 +125,14 @@ export function closestKefFlight(flights: Flight[], now = Date.now()): Flight | 
 
 const RATE_LIMIT_CODES = ["usage_limit_reached", "rate_limit_reached"];
 
-/** One flight number: used when the flight isn't in the KEF arrivals list. */
+/**
+ * One flight number: used when the flight isn't in the KEF arrivals list.
+ * "EZY3315" is searched as an ICAO number, "U23315" as an IATA number.
+ */
 export async function fetchFlightFromAviationstack(number: string): Promise<Flight | null> {
-  const flights = await requestFlights({ flight_iata: number });
+  const flights = await requestFlights(
+    isIcaoFlightNumber(number) ? { flight_icao: number } : { flight_iata: number },
+  );
   return pickFlight(flights, number);
 }
 
@@ -137,7 +144,11 @@ export async function fetchFlightFromAviationstack(number: string): Promise<Flig
 export async function fetchKefArrivals(): Promise<Flight[]> {
   const flights = await requestFlights({ arr_iata: "KEF", limit: "100" });
   return flights
-    .map((raw) => (raw.flight.iata ? toFlight(raw, raw.flight.iata) : null))
+    .map((raw) => {
+      // A few airlines (private jets, cargo) have only an ICAO number.
+      const number = raw.flight.iata ?? raw.flight.icao;
+      return number ? toFlight(raw, number) : null;
+    })
     .filter((flight): flight is Flight => flight !== null);
 }
 
