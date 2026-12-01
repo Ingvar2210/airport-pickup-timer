@@ -7,7 +7,7 @@ import { Card } from "@/components/Card";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { TextField } from "@/components/TextField";
 import { normalizeFlightNumber } from "@/lib/flight/flightNumber";
-import { type Luggage, type PassengerType, type Trip, tripToQuery } from "@/lib/trip";
+import { type Luggage, type PassengerType, type Trip, newTripId, tripToQuery } from "@/lib/trip";
 import styles from "./page.module.css";
 
 /** Figma "Setup": the driver enters the flight and their car, then starts the timer. */
@@ -32,7 +32,7 @@ export function SetupForm({ initial }: { initial: Trip | null }) {
       // Show the error next to the field and move focus there (accessibility skill).
       setFlightError(
         flight.trim()
-          ? "That doesn't look like a flight number. Use the airline code and number, like FI 615."
+          ? "That doesn't look like a flight number. Use the airline code and number, like FI 615 or EZY 3315."
           : "Enter the flight number.",
       );
       flightRef.current?.focus();
@@ -40,6 +40,8 @@ export function SetupForm({ initial }: { initial: Trip | null }) {
     }
     setFlightError(undefined);
     const trip: Trip = {
+      // Keep the id when editing an existing trip, so the passenger's link keeps working.
+      id: initial?.id || newTripId(),
       flight: number,
       passengerType,
       luggage,
@@ -67,7 +69,7 @@ export function SetupForm({ initial }: { initial: Trip | null }) {
           onChange={(event) => setFlight(event.target.value)}
           placeholder="FI 615"
           trailing="Arrival flight"
-          hint="Airline code and number. Try FI615, FI205 or FI451."
+          hint="As on the booking or the KEF arrivals board, for example FI 615 or EZY 3315."
           error={flightError}
           autoComplete="off"
           autoCapitalize="characters"

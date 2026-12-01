@@ -12,6 +12,8 @@ import type { Flight } from "./types";
  *   FI451   landed 10 min ago
  *   SK595   scheduled, lands in 3 hours
  *   FI999   cancelled
+ *
+ * Each also works with its 3-letter airline code: ICE615, SAS595 and so on.
  */
 
 const MINUTE = 60_000;
@@ -20,6 +22,9 @@ function at(now: number, minutes: number) {
   return new Date(now + minutes * MINUTE).toISOString();
 }
 
+/** The 3-letter (ICAO) code of each airline in the mock data, so "ICE615" works like "FI615". */
+const ICAO_CODES: Record<string, string> = { FI: "ICE", SK: "SAS" };
+
 function flight(overrides: {
   number: string;
   airline: string;
@@ -27,8 +32,10 @@ function flight(overrides: {
   origin: Flight["origin"];
   arrival: Partial<Flight["arrival"]> & { scheduled: string };
 }): Flight {
+  const airlineCode = overrides.number.slice(0, 2);
   return {
     ...overrides,
+    icaoNumber: `${ICAO_CODES[airlineCode]}${overrides.number.slice(2)}`,
     arrival: {
       iata: "KEF",
       airport: "Keflavik International",
@@ -92,5 +99,6 @@ export function getMockFlight(number: string, now = Date.now()): Flight | null {
     }),
   };
 
-  return flights[number] ?? null;
+  // Look up by either code, like the live data: "FI615" or "ICE615".
+  return Object.values(flights).find((f) => f.number === number || f.icaoNumber === number) ?? null;
 }

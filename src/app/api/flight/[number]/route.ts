@@ -14,6 +14,7 @@ import type { FlightErrorCode, FlightResponse } from "@/lib/flight/types";
 const STATUS_FOR_ERROR: Record<FlightErrorCode, number> = {
   invalid_number: 400,
   not_found: 404,
+  not_to_kef: 404,
   rate_limited: 429,
   upstream_error: 502,
 };
@@ -32,7 +33,7 @@ export async function GET(
   if (!number) {
     return errorResponse(
       "invalid_number",
-      "That doesn't look like a flight number. Try something like FI615.",
+      "That doesn't look like a flight number. Try something like FI615 or EZY3315.",
     );
   }
 
@@ -42,6 +43,15 @@ export async function GET(
       return errorResponse(
         "not_found",
         `We couldn't find flight ${number}. Check the number on your booking.`,
+      );
+    }
+    // The flight exists but lands somewhere else (often the outbound flight,
+    // like FI615 to New York). Its times would be useless for a KEF pickup.
+    if (flight.arrival.iata !== "KEF") {
+      const destination = flight.arrival.airport ?? flight.arrival.iata ?? "another airport";
+      return errorResponse(
+        "not_to_kef",
+        `${flight.number} flies to ${destination}, not Keflavík. Check the number: the flight home usually has a different number.`,
       );
     }
 

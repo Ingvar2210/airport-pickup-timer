@@ -6,6 +6,7 @@ function flight(overrides: Partial<Flight> & { delay?: number } = {}): Flight {
   const { delay = 0, ...rest } = overrides;
   return {
     number: "FI615",
+    icaoNumber: "ICE615",
     airline: "Icelandair",
     status: "active",
     origin: { iata: "JFK", airport: "John F Kennedy International" },
