@@ -54,6 +54,21 @@ npm run dev        start the dev server
 npm run check      typecheck, ESLint, Stylelint and build (the same as CI)
 ```
 
+## Flight data
+
+- Get a flight only through `getFlight()` in `src/lib/flight/getFlight.ts`. It picks mock or live data and puts the cache in front of every live call.
+- The browser calls `GET /api/flight/[number]`, never AviationStack directly.
+- Use the mock flights (FI615, FI205, FI451, SK595, FI999) for development and tests. Set `FLIGHT_API_MOCK=1` to save calls while you work.
+- New flight logic gets a Vitest test next to it (`*.test.ts`). Run `npm test`.
+
+## Drive time and weather
+
+- `GET /api/drive?lat=…&lon=…` returns the drive to KEF (Mapbox, with traffic), the weather halfway along the route (OpenWeatherMap), and `adjustedDurationMinutes` with the weather buffer added.
+- Use `getDriveTime()` and `getWeather()`, never the API clients directly. Both use mocks when their key is missing.
+- Coordinates are `{ lat, lon }` in our code. Mapbox URLs want `lon,lat`: only `src/lib/drive/mapbox.ts` deals with that.
+- The weather buffer rules live in `src/lib/weather/delay.ts`. Change the percentages there, and update the tests.
+- If the weather API fails, the drive time is still returned, with `warnings: ["weather_unavailable"]`. The UI should say so instead of hiding it.
+
 ## What the agent got wrong (keep adding to this)
 
 When the agent makes a mistake that a rule would have prevented, add the rule above and write it down here with the date.
