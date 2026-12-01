@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+// Fonts from the Figma typography scale, self-hosted so the build needs no network.
+import "@fontsource-variable/inter";
+import "@fontsource-variable/plus-jakarta-sans";
+import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
-
-// TODO: load the typeface from the Figma style guide here with next/font,
-// and point --font-sans / --font-mono in tokens.css at it.
 
 export const metadata: Metadata = {
   title: "Airport Pickup Timer",

@@ -1,0 +1,23 @@
+.wrap {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.meeting {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.door {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--color-accent);
+  text-transform: uppercase;
+}
+
+@media (min-width: 48rem) {
+  .wrap {
+    grid-template-columns: 1fr auto;
+    align-items: end;
+  }
+}
