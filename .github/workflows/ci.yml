@@ -18,6 +18,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run lint:css
+      - run: npm run test
       - run: npm run build
       # TODO (card "Keyboard test and axe scan in CI", due Tue 24 Nov):
       # add Playwright with @axe-core/playwright and run it here.
