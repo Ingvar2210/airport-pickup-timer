@@ -6,7 +6,7 @@ import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Airport Pickup Timer",
+  title: "Airport Pickup Iceland",
   description: "Know when to leave for Keflavík, not just when the plane lands.",
 };
 

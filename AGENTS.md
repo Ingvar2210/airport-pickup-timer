@@ -1,4 +1,4 @@
-# AGENTS.md: Airport Pickup Timer
+# AGENTS.md: Airport Pickup Iceland (APICE)
 
 Read this before every task. These rules always apply.
 

@@ -24,17 +24,20 @@
   text-decoration: none;
 }
 
+/* The APICE badge: amber with navy text, wide enough for five letters. */
 .logo {
   display: grid;
   place-items: center;
-  width: 2rem;
+  min-width: 2rem;
   height: 2rem;
+  padding: 0 var(--space-2);
   border-radius: var(--space-1);
   background: var(--color-accent);
   color: var(--color-on-accent);
   font-family: var(--font-mono);
-  font-size: 0.625rem;
+  font-size: var(--text-micro);
   font-weight: 700;
+  letter-spacing: 0.06em;
 }
 
 .aside {

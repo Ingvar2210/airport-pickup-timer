@@ -1,6 +1,6 @@
 ---
 name: design-system
-description: Airport Pickup Timer design system. Use whenever you build or change UI components, pages or styles.
+description: Airport Pickup Iceland (APICE) design system. Use whenever you build or change UI components, pages or styles.
 ---
 
 # Design system
