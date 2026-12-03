@@ -27,6 +27,13 @@ test("the driver sees the passenger's status from another phone", async ({ brows
   // The driver's page checks every 15 seconds.
   await expect(driver.getByText("Get ready · At baggage claim")).toBeVisible({ timeout: 20_000 });
 
+  // And the other way: the passenger sees that the driver has left.
+  await driver.getByRole("button", { name: "I'm on my way" }).click();
+  await expect(driver.getByRole("button", { name: "I'm at the airport" })).toBeVisible();
+  await expect(passenger.getByText("Your driver is on the way").last()).toBeVisible({ timeout: 20_000 });
+  await driver.getByRole("button", { name: "I'm at the airport" }).click();
+  await expect(passenger.getByText("Your driver is at the airport").last()).toBeVisible({ timeout: 20_000 });
+
   await driverPhone.close();
   await passengerPhone.close();
 });

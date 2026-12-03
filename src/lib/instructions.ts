@@ -6,7 +6,7 @@
 import type { Flight } from "@/lib/flight/types";
 import type { BadgeStatus } from "@/components/StatusBadge";
 import type { LeavePhase } from "@/lib/leaveTime";
-import { formatClock, type Milestone } from "@/lib/trip";
+import { type DriverStep, formatClock, type Milestone } from "@/lib/trip";
 
 /** The passenger's milestone wins once they tap one; before that we go by the flight. */
 export function currentMilestone(flight: Flight, tapped: Milestone | null): Milestone {
@@ -52,6 +52,7 @@ export function driverInstruction(
   /** Where to meet, for example "Door 4" or a pickup point's name. "" if not chosen. */
   place: string,
   leave?: LeaveInfo,
+  driverStep: DriverStep = "home",
 ): Instruction {
   if (flight.status === "cancelled" || flight.status === "diverted") {
     return { tone: "danger", text: `Flight ${flight.status} · Contact your passenger or the airline` };
@@ -59,13 +60,21 @@ export function driverInstruction(
   const delay = flight.arrival.delayMinutes ?? 0;
   switch (milestone) {
     case "in-air":
+      // Once the driver has left, "Leave now" and "running late" make no sense.
+      if (driverStep !== "home") {
+        const driver = driverStep === "on-the-way" ? "On your way" : "Hold at the waiting lot";
+        return delay >= 15
+          ? { tone: "danger", text: `${driver} · Delayed ${delay} min, lands ${formatClock(arrival)}` }
+          : { tone: "accent", text: `${driver} · Landing at ${formatClock(arrival)}` };
+      }
       if (leave) return leaveInstruction(leave, delay);
       return delay >= 15
         ? { tone: "danger", text: `Delayed ${delay} min · Now landing at ${formatClock(arrival)}` }
         : { tone: "accent", text: `In the air · Landing at ${formatClock(arrival)}` };
     case "landed":
+      if (driverStep === "on-the-way") return { tone: "accent", text: "On your way · Passenger has landed" };
       // Once landed, only nag if it is already time to leave.
-      if (leave && (leave.phase === "now" || leave.phase === "late")) return leaveInstruction(leave, delay);
+      if (driverStep === "home" && leave && (leave.phase === "now" || leave.phase === "late")) return leaveInstruction(leave, delay);
       return { tone: "accent", text: "Landed · Hold at the waiting lot" };
     case "immigration":
       return { tone: "accent", text: "Hold at waiting lot · At passport control" };
