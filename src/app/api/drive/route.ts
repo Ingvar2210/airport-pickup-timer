@@ -1,11 +1,8 @@
 import { NextResponse } from "next/server";
 import { ApiError } from "@/lib/apiError";
-import { getDriveTime } from "@/lib/drive/getDriveTime";
+import { planDrive } from "@/lib/drive/planDrive";
 import type { DriveResponse } from "@/lib/drive/types";
-import { KEF, type LatLon, isInIceland, parseLatLon } from "@/lib/places";
-import { weatherDelay, withWeatherBuffer } from "@/lib/weather/delay";
-import { getWeather } from "@/lib/weather/getWeather";
-import type { Weather, WeatherDelay } from "@/lib/weather/types";
+import { isInIceland, parseLatLon } from "@/lib/places";
 
 /**
  * GET /api/drive?lat=64.1466&lon=-21.9426
@@ -23,11 +20,6 @@ function errorResponse(error: ErrorBody["error"], message: string, status: numbe
   return NextResponse.json(body, { status });
 }
 
-/** Weather is checked halfway along the drive, where the road is most exposed. */
-function midpoint(a: LatLon, b: LatLon): LatLon {
-  return { lat: (a.lat + b.lat) / 2, lon: (a.lon + b.lon) / 2 };
-}
-
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const from = parseLatLon(searchParams.get("lat"), searchParams.get("lon"));
@@ -42,14 +34,10 @@ export async function GET(request: Request) {
     );
   }
 
-  // Ask both services at the same time.
-  const [driveResult, weatherResult] = await Promise.allSettled([
-    getDriveTime(from, KEF),
-    getWeather(midpoint(from, KEF)),
-  ]);
-
-  if (driveResult.status === "rejected") {
-    const error = driveResult.reason;
+  try {
+    const body: DriveResponse = { ok: true, ...(await planDrive(from)) };
+    return NextResponse.json(body);
+  } catch (error) {
     if (error instanceof ApiError && error.code === "rate_limited") {
       return errorResponse(
         "rate_limited",
@@ -60,26 +48,4 @@ export async function GET(request: Request) {
     if (!(error instanceof ApiError)) console.error("Unexpected error in /api/drive:", error);
     return errorResponse("upstream_error", "We couldn't get the drive time right now.", 502);
   }
-
-  const { drive, source: driveSource } = driveResult.value;
-  const warnings: "weather_unavailable"[] = [];
-  let weather: (Weather & { source: "live" | "mock" }) | null = null;
-  let delay: WeatherDelay = { extraPercent: 0, reasons: [] };
-
-  if (weatherResult.status === "fulfilled") {
-    weather = { ...weatherResult.value.weather, source: weatherResult.value.source };
-    delay = weatherDelay(weatherResult.value.weather);
-  } else {
-    warnings.push("weather_unavailable");
-  }
-
-  const body: DriveResponse = {
-    ok: true,
-    drive: { ...drive, source: driveSource },
-    weather,
-    weatherDelay: delay,
-    adjustedDurationMinutes: withWeatherBuffer(drive.durationMinutes, delay),
-    warnings,
-  };
-  return NextResponse.json(body);
 }
