@@ -38,7 +38,7 @@ export async function GET(
   }
 
   try {
-    const { flight, source, fetchedAt } = await getFlight(number);
+    const { flight, source, provider, fetchedAt } = await getFlight(number);
     if (!flight) {
       return errorResponse(
         "not_found",
@@ -59,6 +59,7 @@ export async function GET(
       ok: true,
       flight,
       source,
+      provider,
       fetchedAt: fetchedAt.toISOString(),
     };
     return NextResponse.json(body);

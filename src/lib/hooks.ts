@@ -5,31 +5,38 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { type CreativeSettings, creativeFlight, creativeNow, useCreative } from "@/lib/creativeMode";
 import type { DriveResponse } from "@/lib/drive/types";
-import type { Flight, FlightErrorCode, FlightResponse } from "@/lib/flight/types";
+import type { Flight, FlightErrorCode, FlightProvider, FlightResponse } from "@/lib/flight/types";
 import { type Milestone, type TripStatusResponse, isMilestone } from "@/lib/trip";
 
-/** The current time, updated every second. null until the page has loaded in the browser. */
+/**
+ * The current time, updated every second. null until the page has loaded in
+ * the browser. Creative Mode (development only) can move or pause it.
+ */
 export function useNow(): number | null {
+  const { settings } = useCreative();
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
     setNow(Date.now());
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
-  return now;
+  if (now === null) return null;
+  return settings.enabled ? creativeNow(settings) : now;
 }
 
 export type FlightState =
   | { kind: "loading" }
-  | { kind: "ok"; flight: Flight; source: "live" | "mock"; fetchedAt: string }
+  | { kind: "ok"; flight: Flight; source: "live" | "mock"; provider: FlightProvider; fetchedAt: string }
   | { kind: "error"; error: FlightErrorCode | "network"; message: string };
 
-/** Our server caches each flight for 10 minutes, so asking more often is pointless. */
-const REFRESH_MS = 10 * 60 * 1000;
+/** Our server reads the airport's feed every 2 minutes, so asking more often is pointless. */
+const REFRESH_MS = 2 * 60 * 1000;
 
-/** Loads a flight from our own API (never AviationStack directly) and refreshes it every 10 minutes. */
-export function useFlight(number: string) {
+/** Loads a flight from our own API (never AviationStack directly) and refreshes it every 2 minutes. */
+export function useFlight(number: string): { state: FlightState; retry: () => void } {
+  const { settings } = useCreative();
   const [state, setState] = useState<FlightState>({ kind: "loading" });
 
   const load = useCallback(async () => {
@@ -38,7 +45,7 @@ export function useFlight(number: string) {
       const body = (await response.json()) as FlightResponse;
       setState(
         body.ok
-          ? { kind: "ok", flight: body.flight, source: body.source, fetchedAt: body.fetchedAt }
+          ? { kind: "ok", flight: body.flight, source: body.source, provider: body.provider, fetchedAt: body.fetchedAt }
           : { kind: "error", error: body.error, message: body.message },
       );
     } catch {
@@ -61,7 +68,26 @@ export function useFlight(number: string) {
     load();
   }, [load]);
 
-  return { state, retry };
+  return { state: settings.enabled ? creativeState(number, state, settings) : state, retry };
+}
+
+/** What Creative Mode (development only) shows instead of the real flight. */
+function creativeState(number: string, real: FlightState, settings: CreativeSettings): FlightState {
+  if (settings.api === "loading") return { kind: "loading" };
+  if (settings.api === "offline") {
+    return { kind: "error", error: "network", message: "Creative Mode: simulated offline flight service." };
+  }
+  if (settings.api === "error") {
+    return { kind: "error", error: "upstream_error", message: "Creative Mode: simulated flight API failure." };
+  }
+  if (settings.mode === "live" && real.kind !== "ok") return real;
+  return {
+    kind: "ok",
+    flight: creativeFlight(number, real.kind === "ok" ? real.flight : null, settings),
+    source: "mock",
+    provider: "mock",
+    fetchedAt: new Date().toISOString(),
+  };
 }
 
 export type DriveState =
@@ -78,7 +104,8 @@ const DRIVE_REFRESH_MS = 5 * 60 * 1000;
  * there is a location. The location stays in this page's memory: it is never
  * put in the URL, because the URL is the link the passenger gets.
  */
-export function useDrive(from: { lat: number; lon: number } | null) {
+export function useDrive(from: { lat: number; lon: number } | null): DriveState {
+  const { settings } = useCreative();
   const [state, setState] = useState<DriveState>({ kind: "idle" });
   const lat = from?.lat;
   const lon = from?.lon;
@@ -105,6 +132,20 @@ export function useDrive(from: { lat: number; lon: number } | null) {
     return () => clearInterval(timer);
   }, [lat, lon, load]);
 
+  // Creative Mode (development only): a made-up drive time.
+  if (settings.enabled && settings.driveMinutes !== null) {
+    return {
+      kind: "ok",
+      data: {
+        ok: true,
+        drive: { durationMinutes: settings.driveMinutes, distanceKm: 0, source: "mock" },
+        weather: null,
+        weatherDelay: { extraPercent: 0, reasons: [] },
+        adjustedDurationMinutes: settings.driveMinutes,
+        warnings: [],
+      },
+    };
+  }
   return state;
 }
 
@@ -125,6 +166,7 @@ const STATUS_POLL_MS = 15 * 1000;
  * between tabs in one browser.
  */
 export function useSharedMilestone(trip: { id: string; flight: string }) {
+  const { settings, edit } = useCreative();
   const [milestone, setMilestone] = useState<Milestone | null>(null);
   const [shareError, setShareError] = useState("");
   const { id, flight } = trip;
@@ -180,6 +222,12 @@ export function useSharedMilestone(trip: { id: string; flight: string }) {
 
   const update = useCallback(
     async (next: Milestone) => {
+      // Creative Mode (development only): never send made-up statuses to the server.
+      if (settings.enabled) {
+        edit({ milestone: next });
+        return;
+      }
+
       const before = milestone;
       setMilestone(next);
       setShareError("");
@@ -206,8 +254,8 @@ export function useSharedMilestone(trip: { id: string; flight: string }) {
         setShareError("Couldn't send your status to your driver. Check your connection and tap again.");
       }
     },
-    [id, milestone, storageKey],
+    [id, milestone, storageKey, settings.enabled, edit],
   );
 
-  return { milestone, update, shareError };
+  return { milestone: (settings.enabled && settings.milestone) || milestone, update, shareError };
 }

@@ -39,6 +39,7 @@ describe("GET /api/flight/[number] with mock data", () => {
 describe("GET /api/flight/[number] with live data", () => {
   beforeEach(() => {
     vi.stubEnv("FLIGHT_API_KEY", "test-key");
+    vi.stubEnv("KEF_FEED", "off"); // AviationStack alone, as when the airport's feed is down
     clearFlightCache();
   });
   afterEach(() => {
@@ -135,9 +136,7 @@ describe("GET /api/flight/[number] with live data", () => {
   it("returns 429 with a friendly message when the limit is reached", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(
-        new Response(JSON.stringify({ error: { code: "usage_limit_reached", message: "x" } })),
-      ),
+      vi.fn(async () => new Response(JSON.stringify({ error: { code: "usage_limit_reached", message: "x" } }))),
     );
 
     const { status, body } = await call("FI205");
@@ -155,6 +154,7 @@ describe("GET /api/flight/[number] on the public site (production)", () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("FLIGHT_API_KEY", "");
     vi.stubEnv("FLIGHT_API_MOCK", "1");
+    vi.stubEnv("KEF_FEED", "off");
     clearFlightCache();
     vi.spyOn(console, "error").mockImplementation(() => {});
 

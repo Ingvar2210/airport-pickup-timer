@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/jetbrains-mono";
+import { CreativeProvider } from "@/lib/creativeMode";
+import { DevPanel } from "./DevPanel";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -21,7 +23,11 @@ export default function RootLayout({
         <a className="skip-link" href="#main">
           Skip to main content
         </a>
-        {children}
+        <CreativeProvider>
+          {children}
+          {/* Never on the public site: visitors must only see real flights. */}
+          {process.env.NODE_ENV !== "production" ? <DevPanel /> : null}
+        </CreativeProvider>
       </body>
     </html>
   );

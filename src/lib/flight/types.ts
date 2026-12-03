@@ -46,12 +46,16 @@ export function bestArrivalTime(flight: Flight): string {
   );
 }
 
+/** Who the flight's times and status come from. */
+export type FlightProvider = "kef" | "aviationstack" | "mock";
+
 /** What GET /api/flight/[number] returns. */
 export type FlightResponse =
   | {
       ok: true;
       flight: Flight;
       source: "live" | "mock";
+      provider: FlightProvider;
       /** When the data was fetched from the flight API. */
       fetchedAt: string;
     }
