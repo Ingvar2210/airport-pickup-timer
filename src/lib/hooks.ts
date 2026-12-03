@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { type CreativeSettings, creativeFlight, creativeNow, useCreative } from "@/lib/creativeMode";
 import type { DriveResponse } from "@/lib/drive/types";
 import type { Flight, FlightErrorCode, FlightProvider, FlightResponse } from "@/lib/flight/types";
+import type { PickupPoint } from "@/lib/pickupPoints/types";
 import { type Milestone, type TripStatusResponse, isMilestone } from "@/lib/trip";
 
 /**
@@ -147,6 +148,30 @@ export function useDrive(from: { lat: number; lon: number } | null): DriveState 
     };
   }
   return state;
+}
+
+/**
+ * The pickup points from the CMS. null while loading. If they can't be
+ * loaded the list is empty, and the driver picks a door instead.
+ */
+export function usePickupPoints(): PickupPoint[] | null {
+  const [points, setPoints] = useState<PickupPoint[] | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/pickup-points", { cache: "no-store" })
+      .then((response) => response.json() as Promise<{ ok: boolean; points: PickupPoint[] }>)
+      .then((body) => !cancelled && setPoints(body.ok ? body.points : []))
+      .catch(() => !cancelled && setPoints([]));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return points;
+}
+
+/** Where to meet, in words: the pickup point's name, "Door 4", or "". */
+export function meetingPlace(trip: { door: string }, point: PickupPoint | undefined): string {
+  return point?.name ?? (trip.door ? `Door ${trip.door}` : "");
 }
 
 /** How often the driver's page asks for the passenger's latest status. */

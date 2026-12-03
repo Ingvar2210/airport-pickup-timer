@@ -19,6 +19,7 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 10_000 },
   fullyParallel: false,
+  workers: 1, // the CMS test adds a pickup point, which changes the pages the other tests use
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",
   use: {
@@ -40,6 +41,8 @@ export default defineConfig({
       FLIGHT_API_MOCK: "1",
       MAPBOX_MOCK: "1",
       WEATHER_MOCK: "1",
+      // Only for these tests, on this computer. Not the real password.
+      ADMIN_PASSWORD: "e2e-test-password",
     },
   },
 });

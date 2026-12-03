@@ -87,6 +87,14 @@ npm run test:e2e   keyboard-only flow + axe scan in a phone-sized browser (also 
 - Statuses live in Redis on Vercel (memory locally) and expire after 24 hours.
 - `e2e/sharing.spec.ts` proves it works across two "phones" (separate browser contexts). Keep it passing.
 
+## CMS (pickup points)
+
+- A company signs in at `/admin` with one password (`ADMIN_PASSWORD`, at least 12 characters) and manages pickup points.
+- Every route that changes something must check `notSignedIn(request)` first. Reading the list and photos is public.
+- The form and the server use the same rules: `pickupPointInput` in `src/lib/pickupPoints/types.ts`. A photo needs a description.
+- Points are saved in Redis. On the live site we never fall back to memory, because the company's work would get lost.
+- When there are no pickup points, drivers choose a door instead.
+
 ## Alerts
 
 - The rules for when to alert (delay, cancelled, time to leave) are in `src/lib/alerts.ts`, with tests. Notifications are sent from `src/lib/notify.ts` through `public/sw.js`.

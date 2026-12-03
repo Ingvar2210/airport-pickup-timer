@@ -27,6 +27,7 @@ describe("tripFromParams / tripToQuery", () => {
       colour: "Silver",
       plate: "AB 123",
       door: "4",
+      point: "",
     });
     expect(tripFromParams(new URLSearchParams(tripToQuery(trip!)))).toEqual(trip);
   });

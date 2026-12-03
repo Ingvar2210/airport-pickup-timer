@@ -13,7 +13,7 @@ type BoardingPassProps = {
   colour: string;
   /** Figma "Terminal" */
   terminal: string;
-  /** Figma "Door" */
+  /** Figma "Door": where to meet, for example "Door 4" or a pickup point's name. "" if not chosen. */
   door: string;
   /** Figma "License plate" */
   plate: string;
@@ -54,7 +54,7 @@ export function BoardingPass({
         <div>
           <dt className="micro">Meet at</dt>
           <dd>
-            {terminal} <span className={styles.door}>{door ? `Door ${door}` : "Door not chosen"}</span>
+            {terminal} <span className={styles.door}>{door || "Place not chosen"}</span>
           </dd>
         </div>
         <div>

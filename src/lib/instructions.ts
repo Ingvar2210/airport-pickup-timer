@@ -49,7 +49,8 @@ export function driverInstruction(
   flight: Flight,
   milestone: Milestone,
   arrival: Date,
-  door: string,
+  /** Where to meet, for example "Door 4" or a pickup point's name. "" if not chosen. */
+  place: string,
   leave?: LeaveInfo,
 ): Instruction {
   if (flight.status === "cancelled" || flight.status === "diverted") {
@@ -73,7 +74,7 @@ export function driverInstruction(
     case "curb":
       return {
         tone: "success",
-        text: door ? `Drive to Door ${door} · Passenger at the curb` : "Drive to the pickup area · Passenger at the curb",
+        text: place ? `Drive to ${place} · Passenger at the curb` : "Drive to the pickup area · Passenger at the curb",
       };
   }
 }

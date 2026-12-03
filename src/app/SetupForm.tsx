@@ -50,6 +50,7 @@ export function SetupForm({ initial }: { initial: Trip | null }) {
       colour: colour.trim(),
       plate: plate.trim().toUpperCase(),
       door: initial?.door ?? "",
+      point: initial?.point ?? "",
     };
     router.push(`/trip?${tripToQuery(trip)}`);
   }

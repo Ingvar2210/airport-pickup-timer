@@ -45,14 +45,14 @@ describe("flightBadge", () => {
 
 describe("driverInstruction", () => {
   it("tells the driver to wait while the passenger is inside", () => {
-    expect(driverInstruction(flight(), "immigration", ARRIVAL, "4")).toEqual({
+    expect(driverInstruction(flight(), "immigration", ARRIVAL, "Door 4")).toEqual({
       tone: "accent",
       text: "Hold at waiting lot · At passport control",
     });
   });
 
   it("tells the driver to go once the passenger is at the curb", () => {
-    expect(driverInstruction(flight(), "curb", ARRIVAL, "4").text).toContain("Door 4");
+    expect(driverInstruction(flight(), "curb", ARRIVAL, "Door 4").text).toContain("Door 4");
   });
 
   it("tells a driver at home when to leave", () => {
