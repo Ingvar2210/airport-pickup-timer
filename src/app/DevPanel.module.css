@@ -19,7 +19,7 @@
   top: 0;
   right: 0;
   bottom: 0;
-  width: min(100%, 27rem);
+  width: min(70%, 19rem); /* narrow, so you can see the page change */
   overflow-y: auto;
   padding: var(--space-6) var(--space-4) var(--space-16);
   border-left: 1px solid var(--color-border-strong);
@@ -100,4 +100,15 @@
   flex-wrap: wrap;
   gap: var(--space-4);
   margin-top: var(--space-3);
+}
+
+.actions button[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.more summary {
+  min-height: var(--target-min);
+  padding-block: var(--space-2);
+  cursor: pointer;
 }
