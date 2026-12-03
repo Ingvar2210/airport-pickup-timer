@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>2026-12-01 · Oliver · Daily notes</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body { max-width: 42rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; font: 1rem/1.6 system-ui, sans-serif; overflow-wrap: anywhere; }
+      h1, h2, h3 { line-height: 1.25; }
+      li { margin-bottom: 0.5rem; }
+      .late { padding: 0.75rem 1rem; border-left: 4px solid; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p><a href="../index.html">Back to the report</a></p>
+      <h1>Daily notes: Oliver, 1 December 2026</h1>
+      <p class="late">These notes are about 1 December. They were written on 3 December.</p>
+
+      <h2>My notes</h2>
+      <p>The questions are from the agent. The answers are mine, word for word.</p>
+      <dl>
+        <dt><strong>Why did you want the app to use only live data?</strong></dt>
+        <dd>The app relies on real time data from flights so it would not make sense to use non live data</dd>
+        <dt><strong>What was hard about putting the site online?</strong></dt>
+        <dd>Using a new launch site for the website and learning how it worked and where stuff was on it</dd>
+        <dt><strong>What did you notice about foreign airlines?</strong></dt>
+        <dd>They have different flight numbers than icelandic ones</dd>
+      </dl>
+
+      <h2>Agent's account</h2>
+      <h3>What I built</h3>
+      <ul>
+        <li>Flight data with a cache <code>8869fe6</code>, and drive time with weather <code>f4eb190</code></li>
+        <li>The pages from the Figma design <code>312e604</code></li>
+        <li>The leave time <code>4f033ef</code> and a fix for phones <code>30684f6</code></li>
+        <li>Live data only and a shared cache <code>ca5d039</code>, alerts <code>2236a09</code>, the keyboard and axe tests <code>f0cdf93</code>, and status sharing <code>8187e12</code></li>
+        <li>Foreign flight numbers <code>58aa3f4</code>, the Next.js update <code>697cff2</code> and the new name <code>2e729d4</code></li>
+      </ul>
+      <h3>Where I was wrong</h3>
+      <ul>
+        <li>I used made-up flights when a key was missing, and suggested doing that on the live site too. Found when Oliver asked me to compare the project with the brief, and pointed out that it should use live data.</li>
+        <li>Cached flights were only kept in one server's memory, which doesn't work on Vercel. Found in the same check.</li>
+        <li>The Setup page was wider than a phone screen. Found when Oliver asked if the site was mobile friendly.</li>
+        <li>Error text had too little contrast (4.33:1). Found by the axe test.</li>
+        <li>Flight numbers like EZY3315 were refused. Found when Oliver suspected that foreign airlines didn't work.</li>
+        <li>FI615, which leaves Iceland, was shown as landing there. Found while testing that fix.</li>
+        <li>The project used a Next.js version with a security problem. Found when Vercel refused to deploy it.</li>
+        <li>I suggested a pull request into another branch, and the work didn't reach main. Found when Oliver couldn't see it on GitHub.</li>
+      </ul>
+      <h3>Rules added to AGENTS.md</h3>
+      <ul>
+        <li>Live data only on the public site</li>
+        <li>Shared caches go through Redis</li>
+        <li>How trips, passenger status and alerts work</li>
+      </ul>
+    </main>
+  </body>
+</html>
