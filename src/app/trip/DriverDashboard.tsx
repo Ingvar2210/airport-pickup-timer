@@ -6,11 +6,13 @@ import { Banner } from "@/components/Banner";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { Countdown } from "@/components/Countdown";
+import { PickupPointCard } from "@/components/PickupPointCard";
 import { JourneyStepper } from "@/components/JourneyStepper";
 import { StatusBadge } from "@/components/StatusBadge";
+import { SegmentedControl } from "@/components/SegmentedControl";
 import { TerminalDoors } from "@/components/TerminalDoors";
 import { type Flight, type FlightProvider, bestArrivalTime } from "@/lib/flight/types";
-import { useDrive, useFlight, useNow, useSharedMilestone } from "@/lib/hooks";
+import { meetingPlace, useDrive, useFlight, useNow, usePickupPoints, useSharedMilestone } from "@/lib/hooks";
 import { type LeaveInfo, currentMilestone, driverInstruction, flightBadge } from "@/lib/instructions";
 import { leaveAt, leavePhase } from "@/lib/leaveTime";
 import { MILESTONE_LABELS, type Trip, formatClock, pickupTime, tripToQuery, walkOutMinutes } from "@/lib/trip";
@@ -24,14 +26,16 @@ export function DriverDashboard({ trip }: { trip: Trip }) {
   const router = useRouter();
   const { state, retry } = useFlight(trip.flight);
   const [shareMessage, setShareMessage] = useState("");
+  const points = usePickupPoints();
+  const point = points?.find(({ id }) => id === trip.point);
 
   const query = tripToQuery(trip);
   const passengerHref = `/trip/passenger?${query}`;
   const setupHref = `/?${query}`;
 
-  function changeDoor(door: string) {
-    // Keep the door in the URL, so the share link and a page reload both keep it.
-    router.replace(`/trip?${tripToQuery({ ...trip, door })}`, { scroll: false });
+  /** Keep the place in the URL, so the share link and a page reload both keep it. */
+  function changePlace(place: { door: string } | { point: string }) {
+    router.replace(`/trip?${tripToQuery({ ...trip, ...place })}`, { scroll: false });
   }
 
   async function share() {
@@ -72,15 +76,28 @@ export function DriverDashboard({ trip }: { trip: Trip }) {
       </div>
 
       {state.kind === "ok" ? (
-        <FlightPanels trip={trip} flight={state.flight} source={state.source} provider={state.provider} />
+        <FlightPanels trip={trip} flight={state.flight} source={state.source} provider={state.provider} place={meetingPlace(trip, point)} />
       ) : (
         <FlightMessage state={state} flight={trip.flight} onRetry={retry} setupHref={setupHref} />
       )}
 
       <div className={styles.split}>
-        <Card label="KEF · Pickup door">
-          <TerminalDoors value={trip.door} onChange={changeDoor} />
-        </Card>
+        {points && points.length > 0 ? (
+          <Card label="KEF · Pickup point">
+            <SegmentedControl
+              legend="Where you meet"
+              hideLegend
+              options={points.map(({ id, name }) => ({ value: id, label: name }))}
+              value={trip.point}
+              onChange={(id) => changePlace({ point: id })}
+            />
+            {point ? <PickupPointCard point={point} /> : null}
+          </Card>
+        ) : (
+          <Card label="KEF · Pickup door">
+            <TerminalDoors value={trip.door} onChange={(door) => changePlace({ door })} />
+          </Card>
+        )}
         <Card label={[trip.car, trip.colour].filter(Boolean).join(" · ") || "Your car"}>
           <div className={styles.carRow}>
             <p className={styles.muted}>{trip.driver || "Add your name in Trip details"}</p>
@@ -121,11 +138,14 @@ function FlightPanels({
   flight,
   source,
   provider,
+  place,
 }: {
   trip: Trip;
   flight: Flight;
   source: "live" | "mock";
   provider: FlightProvider;
+  /** Where to meet, in words. */
+  place: string;
 }) {
   const now = useNow();
   const { milestone: tapped } = useSharedMilestone(trip);
@@ -169,7 +189,7 @@ function FlightPanels({
     const at = leaveAt(pickup, driveMinutes);
     leave = { at, phase: leavePhase(now, at), driveMinutes };
   }
-  const instruction = driverInstruction(flight, milestone, arrival, trip.door, leave);
+  const instruction = driverInstruction(flight, milestone, arrival, place, leave);
 
   // The ring shows how much of the wait is left since the page was opened.
   const [totalSeconds, setTotalSeconds] = useState<number | null>(null);

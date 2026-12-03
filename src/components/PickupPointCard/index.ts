@@ -1,0 +1,1 @@
+export { PickupPointCard } from "./PickupPointCard";

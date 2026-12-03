@@ -40,6 +40,8 @@ export type Trip = {
   plate: string;
   /** Pickup door number, "1" to "5", or "" if not chosen yet. */
   door: string;
+  /** Id of the pickup point from the CMS, or "" if not chosen. Used instead of the door. */
+  point: string;
 };
 
 export const DOORS = ["1", "2", "3", "4", "5"] as const;
@@ -89,6 +91,7 @@ export function tripFromParams(params: Params): Trip | null {
 
   const door = params.get("door") ?? "";
   const id = params.get("id") ?? "";
+  const point = params.get("point") ?? "";
   return {
     id: isTripId(id) ? id : "",
     flight,
@@ -99,6 +102,7 @@ export function tripFromParams(params: Params): Trip | null {
     colour: (params.get("colour") ?? "").slice(0, 30),
     plate: (params.get("plate") ?? "").slice(0, 12).toUpperCase(),
     door: (DOORS as readonly string[]).includes(door) ? door : "",
+    point: isTripId(point) ? point : "", // same kind of id
   };
 }
 
@@ -115,6 +119,7 @@ export function tripToQuery(trip: Trip): string {
     ["colour", trip.colour],
     ["plate", trip.plate],
     ["door", trip.door],
+    ["point", trip.point],
   ] as const) {
     if (value) params.set(key, value);
   }

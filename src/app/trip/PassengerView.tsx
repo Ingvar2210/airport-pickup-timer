@@ -3,9 +3,10 @@
 import { BoardingPass } from "@/components/BoardingPass";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
+import { PickupPointCard } from "@/components/PickupPointCard";
 import { Countdown } from "@/components/Countdown";
 import { bestArrivalTime } from "@/lib/flight/types";
-import { useFlight, useNow, useSharedMilestone } from "@/lib/hooks";
+import { meetingPlace, useFlight, useNow, usePickupPoints, useSharedMilestone } from "@/lib/hooks";
 import { currentMilestone } from "@/lib/instructions";
 import { type Milestone, MILESTONE_LABELS, type Trip, formatClock, pickupTime, tripToQuery } from "@/lib/trip";
 import { FlightMessage } from "./FlightMessage";
@@ -24,6 +25,7 @@ export function PassengerView({ trip }: { trip: Trip }) {
   const { state, retry } = useFlight(trip.flight);
   const now = useNow();
   const { milestone: tapped, update: setTapped, shareError } = useSharedMilestone(trip);
+  const point = usePickupPoints()?.find(({ id }) => id === trip.point);
   const query = tripToQuery(trip);
 
   const milestone = state.kind === "ok" ? currentMilestone(state.flight, tapped) : tapped;
@@ -56,9 +58,15 @@ export function PassengerView({ trip }: { trip: Trip }) {
         vehicle={trip.car}
         colour={trip.colour}
         terminal="KEF"
-        door={trip.door}
+        door={meetingPlace(trip, point)}
         plate={trip.plate}
       />
+
+      {point ? (
+        <Card label="Where to meet">
+          <PickupPointCard point={point} />
+        </Card>
+      ) : null}
 
       <section className={styles.stack} aria-labelledby="where-heading">
         <div>

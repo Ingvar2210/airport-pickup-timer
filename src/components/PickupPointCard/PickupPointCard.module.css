@@ -1,0 +1,36 @@
+.point {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.photo {
+  display: block;
+  width: 100%;
+  max-height: 16rem;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+}
+
+.text {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.place {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+/* Keep the line breaks the company typed. */
+.instructions {
+  color: var(--color-text-muted);
+  white-space: pre-line;
+}
