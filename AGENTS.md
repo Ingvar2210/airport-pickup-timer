@@ -84,6 +84,7 @@ npm run test:e2e   keyboard-only flow + axe scan in a phone-sized browser (also 
 
 - A trip lives in the URL. Its random `id` (10 letters/digits, made by `newTripId()`) links the driver's and passenger's views. Never put names, plates or locations on the server.
 - The passenger's taps go to `PUT /api/trips/[id]/status`; the driver's page polls `GET` every 15 s. Use `useSharedMilestone(trip)`, never fetch it yourself.
+- The driver's step ("I'm on my way", "I'm at the airport") goes through the same route and has its own key. Never store where the driver is.
 - Statuses live in Redis on Vercel (memory locally) and expire after 24 hours.
 - `e2e/sharing.spec.ts` proves it works across two "phones" (separate browser contexts). Keep it passing.
 

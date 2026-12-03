@@ -9,7 +9,7 @@ import { type CreativeSettings, creativeFlight, creativeNow, useCreative } from 
 import type { DriveResponse } from "@/lib/drive/types";
 import type { Flight, FlightErrorCode, FlightProvider, FlightResponse } from "@/lib/flight/types";
 import type { PickupPoint } from "@/lib/pickupPoints/types";
-import { type Milestone, type TripStatusResponse, isMilestone } from "@/lib/trip";
+import { type DriverStep, type Milestone, type TripStatusResponse, isMilestone } from "@/lib/trip";
 
 /**
  * The current time, updated every second. null until the page has loaded in
@@ -187,12 +187,15 @@ const STATUS_POLL_MS = 15 * 1000;
  * - The driver's page asks the server every 15 seconds, and again as soon
  *   as the page is shown (for example when they unlock their phone).
  *
+ * The driver's own steps ("I'm on my way") go the other way, with `updateDriver()`.
+ *
  * Old links without a trip id fall back to localStorage, which only works
  * between tabs in one browser.
  */
 export function useSharedMilestone(trip: { id: string; flight: string }) {
   const { settings, edit } = useCreative();
   const [milestone, setMilestone] = useState<Milestone | null>(null);
+  const [driverStep, setDriverStep] = useState<DriverStep>("home");
   const [shareError, setShareError] = useState("");
   const { id, flight } = trip;
 
@@ -205,7 +208,9 @@ export function useSharedMilestone(trip: { id: string; flight: string }) {
       try {
         const response = await fetch(`/api/trips/${id}/status`, { cache: "no-store" });
         const body = (await response.json()) as TripStatusResponse;
-        if (!cancelled && body.ok) setMilestone(body.status?.milestone ?? null);
+        if (cancelled || !body.ok) return;
+        setMilestone(body.status?.milestone ?? null);
+        setDriverStep(body.driverStep);
       } catch {
         // Offline for a moment: keep showing the last status and try again on the next tick.
       }
@@ -282,5 +287,39 @@ export function useSharedMilestone(trip: { id: string; flight: string }) {
     [id, milestone, storageKey, settings.enabled, edit],
   );
 
-  return { milestone: (settings.enabled && settings.milestone) || milestone, update, shareError };
+  const updateDriver = useCallback(
+    async (next: DriverStep) => {
+      if (settings.enabled) {
+        edit({ driverStep: next });
+        return;
+      }
+
+      const before = driverStep;
+      setDriverStep(next);
+      setShareError("");
+      if (!id) return; // old links: only this page knows
+
+      try {
+        const response = await fetch(`/api/trips/${id}/status`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ driverStep: next }),
+        });
+        const body = (await response.json()) as TripStatusResponse;
+        if (!body.ok) throw new Error(body.message);
+      } catch {
+        setDriverStep(before);
+        setShareError("Couldn't tell your passenger. Check your connection and tap again.");
+      }
+    },
+    [id, driverStep, settings.enabled, edit],
+  );
+
+  return {
+    milestone: (settings.enabled && settings.milestone) || milestone,
+    driverStep: (settings.enabled && settings.driverStep) || driverStep,
+    update,
+    updateDriver,
+    shareError,
+  };
 }

@@ -8,7 +8,7 @@ import { Countdown } from "@/components/Countdown";
 import { bestArrivalTime } from "@/lib/flight/types";
 import { meetingPlace, useFlight, useNow, usePickupPoints, useSharedMilestone } from "@/lib/hooks";
 import { currentMilestone } from "@/lib/instructions";
-import { type Milestone, MILESTONE_LABELS, type Trip, formatClock, pickupTime, tripToQuery } from "@/lib/trip";
+import { type DriverStep, type Milestone, MILESTONE_LABELS, type Trip, formatClock, pickupTime, tripToQuery } from "@/lib/trip";
 import { FlightMessage } from "./FlightMessage";
 import styles from "./trip.module.css";
 
@@ -20,13 +20,21 @@ const STEPS: { milestone: Milestone; title: string; hint: string }[] = [
   { milestone: "curb", title: "Walking out the door", hint: "Ready to meet your driver" },
 ];
 
+/** What the passenger reads when the driver taps a step. */
+const DRIVER_NEWS: Record<DriverStep, string> = {
+  home: "",
+  "on-the-way": "Your driver is on the way",
+  "at-airport": "Your driver is at the airport",
+};
+
 /** Figma "Passenger view": opened from the link the driver shares. */
 export function PassengerView({ trip }: { trip: Trip }) {
   const { state, retry } = useFlight(trip.flight);
   const now = useNow();
-  const { milestone: tapped, update: setTapped, shareError } = useSharedMilestone(trip);
+  const { milestone: tapped, driverStep, update: setTapped, shareError } = useSharedMilestone(trip);
   const point = usePickupPoints()?.find(({ id }) => id === trip.point);
   const query = tripToQuery(trip);
+  const driverNews = DRIVER_NEWS[driverStep];
 
   const milestone = state.kind === "ok" ? currentMilestone(state.flight, tapped) : tapped;
   const pickup = state.kind === "ok" ? pickupTime(bestArrivalTime(state.flight), trip) : null;
@@ -52,9 +60,14 @@ export function PassengerView({ trip }: { trip: Trip }) {
         </Card>
       )}
 
+      {/* Always on the page, so a screen reader announces it when the text changes. */}
+      <p role="status" className="visually-hidden">
+        {driverNews}
+      </p>
       <BoardingPass
         driver={trip.driver}
         flight={trip.flight}
+        status={driverNews || undefined}
         vehicle={trip.car}
         colour={trip.colour}
         terminal="KEF"

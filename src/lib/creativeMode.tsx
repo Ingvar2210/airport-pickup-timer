@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useMemo, useState } from "react";
 import type { Flight, FlightStatus } from "@/lib/flight/types";
-import type { Milestone } from "@/lib/trip";
+import type { DriverStep, Milestone } from "@/lib/trip";
 
 export type ApiSimulation = "live" | "loading" | "offline" | "error";
 export type CreativeSettings = {
@@ -21,6 +21,7 @@ export type CreativeSettings = {
   baggage: string;
   driveMinutes: number | null;
   milestone: Milestone | null;
+  driverStep: DriverStep | null;
   offsetMs: number;
   frozenNow: number | null;
 };
@@ -40,6 +41,7 @@ export const DEFAULT_CREATIVE: CreativeSettings = {
   baggage: "3",
   driveMinutes: null,
   milestone: null,
+  driverStep: null,
   offsetMs: 0,
   frozenNow: null,
 };

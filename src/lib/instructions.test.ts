@@ -78,6 +78,18 @@ describe("driverInstruction", () => {
     );
   });
 
+  it("stops saying 'leave now' once the driver is on the way", () => {
+    const late = { at: new Date("2026-12-04T13:08:00Z"), phase: "late" as const, driveMinutes: 47 };
+    expect(driverInstruction(flight(), "in-air", ARRIVAL, "", late, "on-the-way")).toEqual({
+      tone: "accent",
+      text: "On your way · Landing at 14:00",
+    });
+    expect(driverInstruction(flight({ delay: 45 }), "in-air", ARRIVAL, "", late, "on-the-way").text).toContain("Delayed 45");
+    expect(driverInstruction(flight(), "landed", ARRIVAL, "", late, "on-the-way").text).toContain("has landed");
+    expect(driverInstruction(flight(), "landed", ARRIVAL, "", late, "at-airport").text).toContain("waiting lot");
+    expect(driverInstruction(flight(), "curb", ARRIVAL, "Door 4", late, "on-the-way").text).toContain("Door 4");
+  });
+
   it("warns about delays and cancellations", () => {
     expect(driverInstruction(flight({ delay: 45 }), "in-air", ARRIVAL, "").tone).toBe("danger");
     expect(driverInstruction(flight({ status: "cancelled" }), "in-air", ARRIVAL, "").tone).toBe("danger");

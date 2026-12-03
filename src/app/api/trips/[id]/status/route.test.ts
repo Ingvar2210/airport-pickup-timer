@@ -25,7 +25,7 @@ describe("/api/trips/[id]/status", () => {
   beforeEach(() => clearTripStatuses());
 
   it("has no status until the passenger taps one", async () => {
-    expect(await get()).toEqual({ status: 200, body: { ok: true, status: null } });
+    expect(await get()).toEqual({ status: 200, body: { ok: true, status: null, driverStep: "home" } });
   });
 
   it("stores the passenger's tap and returns it to the driver", async () => {
@@ -37,6 +37,15 @@ describe("/api/trips/[id]/status", () => {
   it("keeps each trip separate", async () => {
     await put({ milestone: "curb" });
     expect((await get("zzzzzzzzzz")).body.status).toBeNull();
+  });
+
+  it("stores the driver's step without touching the passenger's", async () => {
+    await put({ milestone: "landed" });
+    await put({ driverStep: "on-the-way" });
+    expect((await get()).body).toMatchObject({ status: { milestone: "landed" }, driverStep: "on-the-way" });
+    await put({ driverStep: "home" }); // undo
+    expect((await get()).body).toMatchObject({ status: { milestone: "landed" }, driverStep: "home" });
+    expect((await put({ driverStep: "asleep" })).status).toBe(400);
   });
 
   it("rejects broken ids and unknown statuses", async () => {

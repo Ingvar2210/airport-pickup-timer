@@ -17,6 +17,7 @@ import { type LeaveInfo, currentMilestone, driverInstruction, flightBadge } from
 import { leaveAt, leavePhase } from "@/lib/leaveTime";
 import { MILESTONE_LABELS, type Trip, formatClock, pickupTime, tripToQuery, walkOutMinutes } from "@/lib/trip";
 import { DriverAlerts } from "./DriverAlerts";
+import { DriverStepCard } from "./DriverStepCard";
 import { FlightMessage } from "./FlightMessage";
 import { LeaveCard } from "./LeaveCard";
 import styles from "./trip.module.css";
@@ -148,7 +149,7 @@ function FlightPanels({
   place: string;
 }) {
   const now = useNow();
-  const { milestone: tapped } = useSharedMilestone(trip);
+  const { milestone: tapped, driverStep, updateDriver, shareError } = useSharedMilestone(trip);
 
   // Where the driver starts from. Kept in memory only, never in the URL (that is the passenger's link).
   const [start, setStart] = useState<{ lat: number; lon: number } | null>(null);
@@ -189,7 +190,7 @@ function FlightPanels({
     const at = leaveAt(pickup, driveMinutes);
     leave = { at, phase: leavePhase(now, at), driveMinutes };
   }
-  const instruction = driverInstruction(flight, milestone, arrival, place, leave);
+  const instruction = driverInstruction(flight, milestone, arrival, place, leave, driverStep);
 
   // The ring shows how much of the wait is left since the page was opened.
   const [totalSeconds, setTotalSeconds] = useState<number | null>(null);
@@ -206,24 +207,28 @@ function FlightPanels({
           flight: flight.number,
           status: flight.status,
           delayMinutes: flight.arrival.delayMinutes ?? 0,
-          leavePhase: leave?.phase ?? null,
+          leavePhase: driverStep === "home" ? (leave?.phase ?? null) : null, // no "time to leave" once they left
           leaveAt: leave?.at ?? null,
         }}
       />
 
-      <LeaveCard
-        drive={drive}
-        leave={leave ?? null}
-        now={now}
-        locating={locating}
-        locationError={locationError}
-        onUseMyLocation={locateMe}
-        onUseDemoLocation={() => {
-          setLocationError("");
-          setStart(REYKJAVIK);
-        }}
-        onChangeLocation={() => setStart(null)}
-      />
+      <DriverStepCard step={driverStep} onChange={updateDriver} error={shareError} />
+
+      {driverStep === "home" ? (
+        <LeaveCard
+          drive={drive}
+          leave={leave ?? null}
+          now={now}
+          locating={locating}
+          locationError={locationError}
+          onUseMyLocation={locateMe}
+          onUseDemoLocation={() => {
+            setLocationError("");
+            setStart(REYKJAVIK);
+          }}
+          onChangeLocation={() => setStart(null)}
+        />
+      ) : null}
 
       <div className={styles.split}>
         <Card

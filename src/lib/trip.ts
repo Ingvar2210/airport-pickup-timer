@@ -65,9 +65,17 @@ export function isMilestone(value: unknown): value is Milestone {
 /** The passenger's latest tap, as stored on the server. */
 export type TripStatus = { milestone: Milestone; updatedAt: string };
 
+/** What the driver tells the passenger. "home" means they haven't left yet. */
+export const DRIVER_STEPS = ["home", "on-the-way", "at-airport"] as const;
+export type DriverStep = (typeof DRIVER_STEPS)[number];
+
+export function isDriverStep(value: unknown): value is DriverStep {
+  return typeof value === "string" && (DRIVER_STEPS as readonly string[]).includes(value);
+}
+
 /** What GET and PUT /api/trips/[id]/status return. */
 export type TripStatusResponse =
-  | { ok: true; status: TripStatus | null }
+  | { ok: true; status: TripStatus | null; driverStep: DriverStep }
   | { ok: false; error: "invalid_trip" | "invalid_milestone" | "unavailable"; message: string };
 
 type Params = { get(name: string): string | null };
