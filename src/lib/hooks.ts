@@ -102,8 +102,8 @@ const DRIVE_REFRESH_MS = 5 * 60 * 1000;
 
 /**
  * Drive time from `from` to KEF, from our own /api/drive. Does nothing until
- * there is a location. The location stays in this page's memory: it is never
- * put in the URL, because the URL is the link the passenger gets.
+ * there is a location. The location is sent to our server to plan the drive, but never
+ * put in the page's URL, because the URL is the link the passenger gets.
  */
 export function useDrive(from: { lat: number; lon: number } | null): DriveState {
   const { settings } = useCreative();

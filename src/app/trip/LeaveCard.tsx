@@ -32,8 +32,8 @@ export function LeaveCard(props: LeaveCardProps) {
       <Card label="Leave home">
         <p className={styles.muted}>
           Share where you are starting from, and we&apos;ll tell you when to leave, with live traffic and
-          weather on the way to Keflavík. Your location stays on this device and is never sent to your
-          passenger.
+          weather on the way to Keflavík. Our server and our map service (Mapbox) use your location to plan the
+          drive. It is never sent to your passenger or saved with the trip.
         </p>
         <div className={styles.actions}>
           <Button onClick={props.onUseMyLocation} disabled={props.locating}>
