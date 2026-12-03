@@ -58,7 +58,10 @@ npm run test:e2e   keyboard-only flow + axe scan in a phone-sized browser (also 
 
 ## Flight data
 
-- Get a flight only through `getFlight()` in `src/lib/flight/getFlight.ts`. It looks the flight up in the list of all KEF arrivals (one API call, cached 15 min) and only calls AviationStack for that one flight if it isn't in the list.
+- Get a flight only through `getFlight()` in `src/lib/flight/getFlight.ts`. Times and status come from Keflavík Airport's own feed (`kefairport.ts`, no key). AviationStack adds gate, belt and airline, and is used alone when the feed is down or lacks the flight.
+- Read the airport's feed at most once every 2 minutes, and show "Flight times: Keflavík Airport (Isavia)". `KEF_FEED=off` switches it off.
+- Feed dates are day.month.year. Never use `Date.parse()` on them: it reads 2.12.2026 as 12 February.
+- The dev panel (`DevPanel.tsx`, Creative Mode) is for development only. Never show it on the public site.
 - The browser calls `GET /api/flight/[number]`, never AviationStack directly.
 - Use the mock flights (FI615, FI205, FI451, SK595, FI999) for development and tests. Set `FLIGHT_API_MOCK=1` to save calls while you work.
 

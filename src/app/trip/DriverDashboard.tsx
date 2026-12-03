@@ -9,7 +9,7 @@ import { Countdown } from "@/components/Countdown";
 import { JourneyStepper } from "@/components/JourneyStepper";
 import { StatusBadge } from "@/components/StatusBadge";
 import { TerminalDoors } from "@/components/TerminalDoors";
-import { type Flight, bestArrivalTime } from "@/lib/flight/types";
+import { type Flight, type FlightProvider, bestArrivalTime } from "@/lib/flight/types";
 import { useDrive, useFlight, useNow, useSharedMilestone } from "@/lib/hooks";
 import { type LeaveInfo, currentMilestone, driverInstruction, flightBadge } from "@/lib/instructions";
 import { leaveAt, leavePhase } from "@/lib/leaveTime";
@@ -72,7 +72,7 @@ export function DriverDashboard({ trip }: { trip: Trip }) {
       </div>
 
       {state.kind === "ok" ? (
-        <FlightPanels trip={trip} flight={state.flight} source={state.source} />
+        <FlightPanels trip={trip} flight={state.flight} source={state.source} provider={state.provider} />
       ) : (
         <FlightMessage state={state} flight={trip.flight} onRetry={retry} setupHref={setupHref} />
       )}
@@ -116,7 +116,17 @@ function locationErrorMessage(error: GeolocationPositionError): string {
 }
 
 /** The instruction banner, leave time, countdown, flight card and journey, once the flight has loaded. */
-function FlightPanels({ trip, flight, source }: { trip: Trip; flight: Flight; source: "live" | "mock" }) {
+function FlightPanels({
+  trip,
+  flight,
+  source,
+  provider,
+}: {
+  trip: Trip;
+  flight: Flight;
+  source: "live" | "mock";
+  provider: FlightProvider;
+}) {
   const now = useNow();
   const { milestone: tapped } = useSharedMilestone(trip);
 
@@ -242,6 +252,9 @@ function FlightPanels({ trip, flight, source }: { trip: Trip; flight: Flight; so
             <p className="micro">Current milestone</p>
             <p className={styles.milestoneName}>{MILESTONE_LABELS[milestone]}</p>
           </div>
+          {provider === "kef" ? (
+            <p className={styles.caption}>Flight times: Keflavík Airport (Isavia)</p>
+          ) : null}
         </Card>
       </div>
 
