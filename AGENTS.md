@@ -92,6 +92,13 @@ npm run test:e2e   keyboard-only flow + axe scan in a phone-sized browser (also 
 - The rules for when to alert (delay, cancelled, time to leave) are in `src/lib/alerts.ts`, with tests. Notifications are sent from `src/lib/notify.ts` through `public/sw.js`.
 - The page must stay open for alerts; we don't have server push. Say so, don't hide it.
 
+## MCP server
+
+- It is part of the site, at `/api/mcp` (`src/lib/mcp/server.ts`). AI assistants use it to read our live data.
+- Tools: `get_flight_status` and `get_leave_time`. Read only: never add a tool that changes a trip, shows passenger data or returns a key.
+- Tools call the same functions as the website (`getFlight()`, `planDrive()`), so they share its caches.
+- Connect Claude Code: `claude mcp add --transport http apice https://airport-pickup-iceland.vercel.app/api/mcp`
+
 ## What the agent got wrong (keep adding to this)
 
 When the agent makes a mistake that a rule would have prevented, add the rule above and write it down here with the date.
