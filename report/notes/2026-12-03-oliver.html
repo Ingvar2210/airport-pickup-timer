@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>2026-12-03 · Oliver · Daily notes</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body { max-width: 42rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; font: 1rem/1.6 system-ui, sans-serif; overflow-wrap: anywhere; }
+      h1, h2, h3 { line-height: 1.25; }
+      li { margin-bottom: 0.5rem; }
+      .late { padding: 0.75rem 1rem; border-left: 4px solid; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p><a href="../index.html">Back to the report</a></p>
+      <h1>Daily notes: Oliver, 3 December 2026</h1>
+
+      <h2>My notes</h2>
+      <p>The questions are from the agent. The answers are mine, word for word.</p>
+      <dl>
+        <dt><strong>Why did you ask about the pickup doors?</strong></dt>
+        <dd>Because usually pickup happenes at p2 in kef airport</dd>
+        <dt><strong>Why did you want the "I'm on my way" button?</strong></dt>
+        <dd>To make sure that the timer is up to date on the persons movement</dd>
+        <dt><strong>What went wrong with the CMS password?</strong></dt>
+        <dd>It had to be 12 or more characters long and i figured that out after trying to use a shorter one at the start</dd>
+        <dt><strong>What do you understand now that you didn't before?</strong></dt>
+        <dd>I understand groupwork on github alot better and i understand that making a website that has actual purpose is a lot more tricky than it seems.</dd>
+      </dl>
+
+      <h2>Agent's account</h2>
+      <h3>What I built</h3>
+      <ul>
+        <li>A fixed version of Ingvar's airport feed and dev panel <code>d024998</code></li>
+        <li>The MCP server <code>6d51035</code></li>
+        <li>The CMS for pickup points <code>3e0cda1</code></li>
+        <li>An easier dev panel <code>fb71b07</code></li>
+        <li>The driver's buttons: "I'm on my way" and "I'm at the airport" <code>1b5aa0e</code></li>
+      </ul>
+      <h3>Where I was wrong</h3>
+      <ul>
+        <li>The pickup doors 1 to 5 came from the Figma example, not from the airport. Found earlier by me, but I left them in the app until Oliver asked about them. They still show when there are no pickup points.</li>
+        <li>The app had no way for the driver to say they had left, so it said "You're running late" to people already driving. Found when Oliver asked how the driver tells the app.</li>
+        <li>I said the dev panel worked, but its link to the driver page had no flight, and it covered the page. Found when Oliver saw nothing change.</li>
+        <li>In the CMS, the list showed the old name for a moment after saving. Found by the browser test.</li>
+        <li>I counted the missing DEV button as proof before the test server had started. I noticed, and tested it again.</li>
+      </ul>
+      <h3>Rules added to AGENTS.md</h3>
+      <ul>
+        <li>How to use the airport's feed, and never to read its dates with Date.parse()</li>
+        <li>The dev panel is never shown on the public site</li>
+        <li>The MCP server's tools can only read</li>
+        <li>CMS routes that change something check the sign-in first</li>
+        <li>Never store where the driver is</li>
+      </ul>
+    </main>
+  </body>
+</html>
